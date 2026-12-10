@@ -200,6 +200,8 @@ export class ProductFormPage {
             stock: product.stock,
             minStock: product.minStock,
           });
+          // O saldo só muda por movimentações.
+          this.form.controls.stock.disable();
         });
       }
     });

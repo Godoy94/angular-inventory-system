@@ -84,7 +84,7 @@ export function buildSeed(now = Date.now()): { products: Product[]; movements: S
     const salePrice = Math.round(def.cost * (1 + def.margin) * 100) / 100;
 
     // Movimentações dos últimos 45 dias, em ordem cronológica.
-    const events: { when: number; type: 'entrada' | 'saida'; qty: number; reason: string }[] = [];
+    const events: { when: number; type: 'entrada' | 'saida' | 'ajuste'; qty: number; reason: string }[] = [];
     const opening = Math.round((40 + rand() * 160) * def.popularity * 0.6);
     events.push({ when: now - 45 * DAY, type: 'entrada', qty: opening, reason: 'Estoque inicial' });
     const sales = 10 + def.popularity * 4;
@@ -97,6 +97,11 @@ export function buildSeed(now = Date.now()): { products: Product[]; movements: S
       const when = now - Math.floor(rand() * 40) * DAY - Math.floor(rand() * DAY);
       events.push({ when, type: 'entrada', qty: Math.round((30 + rand() * 90) * (def.popularity / 3)), reason: 'Compra de reposição' });
     }
+    if (index % 5 === 2) {
+      // Ajuste de inventário: qty guarda a variação encontrada na contagem.
+      const found = rand() < 0.7 ? -(1 + Math.floor(rand() * 3)) : 1 + Math.floor(rand() * 3);
+      events.push({ when: now - (3 + Math.floor(rand() * 20)) * DAY, type: 'ajuste', qty: found, reason: found < 0 ? 'Quebra / avaria' : 'Contagem de inventário' });
+    }
     events.sort((a, b) => a.when - b.when);
 
     let balance = 0;
@@ -104,6 +109,24 @@ export function buildSeed(now = Date.now()): { products: Product[]; movements: S
     for (const ev of events) {
       let qty = ev.qty;
       let type = ev.type;
+      if (type === 'ajuste') {
+        const counted = Math.max(0, balance + ev.qty);
+        const adjDelta = counted - balance;
+        balance = counted;
+        own.push({
+          id: `m${movementSeq++}`,
+          productId: id,
+          productName: def.name,
+          productSku: sku,
+          type,
+          quantity: counted,
+          delta: adjDelta,
+          balanceAfter: balance,
+          reason: ev.reason,
+          createdAt: new Date(ev.when).toISOString(),
+        });
+        continue;
+      }
       if (type === 'saida' && qty > balance) {
         if (balance <= 0) {
           type = 'entrada';

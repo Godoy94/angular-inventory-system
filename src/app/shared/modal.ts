@@ -20,7 +20,8 @@ export class Modal {
   constructor() {
     afterNextRender(() => {
       const el = this.dialog().nativeElement;
-      el.showModal();
+      if (typeof el.showModal === 'function') el.showModal();
+      else el.setAttribute('open', '');
       // Clique no backdrop (alvo é o próprio <dialog>) fecha o modal.
       el.addEventListener('click', (event) => {
         if (event.target === el) this.closed.emit();
