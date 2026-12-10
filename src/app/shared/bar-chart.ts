@@ -40,7 +40,7 @@ export class BarChart {
   readonly ariaLabel = input('Gráfico de barras');
 
   protected readonly width = 640;
-  protected readonly height = 260;
+  protected readonly height = 440;
   protected readonly left = 40;
   private readonly top = 12;
   private readonly bottom = 28;
